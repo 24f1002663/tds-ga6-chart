@@ -1,0 +1,30 @@
+How the values were extracted (reproducible agent instructions)
+
+1. Open the chart page from the GA6 question "The chart without a CSV" in a signed-in browser.
+2. Note the Assignment ID shown under the title.
+3. The exact value for a date is NOT in the page text. When a date is selected, the
+   #tooltip element shows "Dxx · USD" plus an <img> (a small PNG) that draws the digits.
+4. Run this in the page's DevTools console to collect every date's tooltip image:
+
+   const res = [];
+   for (const b of document.querySelectorAll('#dates button')) {
+     b.click();
+     await new Promise(r => setTimeout(r, 400));
+     const tt = document.getElementById('tooltip');
+     res.push({ date: b.textContent.trim(), label: tt.textContent.trim(), src: tt.querySelector('img').src });
+   }
+   const ov = document.createElement('div');
+   ov.style.cssText = 'position:fixed;inset:0;background:#fff;z-index:99999;display:grid;grid-template-columns:1fr 1fr;padding:8px;font:16px monospace';
+   for (const r of res) {
+     const d = document.createElement('div');
+     d.textContent = r.date + ' / ' + r.label;
+     const i = new Image(); i.src = r.src;
+     i.style.cssText = 'display:block;width:288px;height:99px;image-rendering:pixelated';
+     d.appendChild(i); ov.appendChild(d);
+   }
+   document.body.appendChild(ov);
+
+5. This overlays all 12 digit images, scaled 3x with pixelated rendering. Read each number
+   (by eye or with a vision model) and check that the button label matches the tooltip label.
+6. Sanity check: the numbers follow the shape of the line chart (peak at D04, lowest at D07).
+7. Write {"assignment": "<ID>", "values": {"D01": n, ..., "D12": n}} to report.json.
